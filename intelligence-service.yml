@@ -1,0 +1,49 @@
+server:
+  port: 9030
+  servlet:
+    context-path: /intelligence
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/intelligence_db
+    username: ${DB_USERNAME:intelligence_user}
+    password: ${DB_PASSWORD:${INTELLIGENCE_DB_PASSWORD}}
+
+  mvc:
+    async:
+      # AI responses are streamed over SSE and can take a while.
+      request-timeout: 300s
+
+  ai:
+    openai:
+      # Any OpenAI-compatible endpoint works (OpenAI, OpenRouter, Groq, Gemini's OpenAI API...).
+      # The "missing" default only lets the service boot; chat calls fail until AI_API_KEY is set.
+      api-key: ${AI_API_KEY:missing}
+      base-url: ${AI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${AI_MODEL:gpt-4o-mini}
+          temperature: 0.3
+          stream-usage: true
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.trusted.packages: "com.aiproject.*"
+---
+spring:
+  config:
+    activate:
+      on-profile: k8s
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:pgvector.shipyard-core.svc.cluster.local}:${DB_PORT:5432}/intelligence_db
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka.shipyard-core.svc.cluster.local:9092}

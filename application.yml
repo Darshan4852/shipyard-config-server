@@ -1,0 +1,50 @@
+# Shared by every service that imports configuration from config-service.
+# Secrets are always ${ENV_VAR} placeholders. Real values come from the
+# environment (.env locally, the app-secrets Secret on Kubernetes).
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# The JWT signing key must be at least 32 bytes (HS256).
+# Read as jwt.secret-key by common-lib and as jwt.secretKey by api-gateway.
+jwt:
+  secret-key: ${JWT_SECRET}
+  secretKey: ${JWT_SECRET}
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+logging:
+  level:
+    root: INFO
+---
+spring:
+  config:
+    activate:
+      on-profile: k8s
+  cloud:
+    discovery:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+# With Eureka off, Feign clients and gateway routes use these Kubernetes service URLs.
+ACCOUNT_SERVICE_URI: http://account-service.shipyard-core.svc.cluster.local
+WORKSPACE_SERVICE_URI: http://workspace-service.shipyard-core.svc.cluster.local
+INTELLIGENCE_SERVICE_URI: http://intelligence-service.shipyard-core.svc.cluster.local

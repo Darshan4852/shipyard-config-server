@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            # Internal service-to-service endpoints are never exposed through the gateway.
+            - id: block-internal
+              uri: no://op
+              order: -100
+              predicates:
+                - Path=/*/internal/**
+              filters:
+                - SetStatus=404
+
+            - id: account-service
+              uri: ${ACCOUNT_ROUTE_URI:lb://account-service}
+              predicates:
+                - Path=/account/**
+
+            - id: workspace-service
+              uri: ${WORKSPACE_ROUTE_URI:lb://workspace-service}
+              predicates:
+                - Path=/workspace/**
+
+            - id: intelligence-service
+              uri: ${INTELLIGENCE_ROUTE_URI:lb://intelligence-service}
+              predicates:
+                - Path=/intelligence/**
+
+app:
+  security:
+    # Requests matching these patterns skip JWT validation at the gateway.
+    public-routes:
+      - /account/auth/**
+      - /account/webhooks/**
+      - /account/api/plans
+      - /actuator/**
+      - /*/actuator/**
+---
+spring:
+  config:
+    activate:
+      on-profile: k8s
+
+ACCOUNT_ROUTE_URI: http://account-service.shipyard-core.svc.cluster.local
+WORKSPACE_ROUTE_URI: http://workspace-service.shipyard-core.svc.cluster.local
+INTELLIGENCE_ROUTE_URI: http://intelligence-service.shipyard-core.svc.cluster.local

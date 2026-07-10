@@ -1,0 +1,33 @@
+server:
+  port: 9050
+  servlet:
+    context-path: /account
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/account_db
+    username: ${DB_USERNAME:account_user}
+    # Kubernetes injects DB_PASSWORD; locally ACCOUNT_DB_PASSWORD comes from .env
+    password: ${DB_PASSWORD:${ACCOUNT_DB_PASSWORD}}
+
+stripe:
+  api:
+    # Empty default lets the service boot without Stripe; checkout calls fail until it is set.
+    secret: ${STRIPE_API_KEY:}
+  webhook:
+    secret: ${STRIPE_WEBHOOK_SECRET:}
+
+app:
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:5173}
+  plans:
+    # Stripe Price IDs for the paid plans that get seeded on first start.
+    pro-price-id: ${STRIPE_PRO_PRICE_ID:}
+    business-price-id: ${STRIPE_BUSINESS_PRICE_ID:}
+---
+spring:
+  config:
+    activate:
+      on-profile: k8s
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:pgvector.shipyard-core.svc.cluster.local}:${DB_PORT:5432}/account_db

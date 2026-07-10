@@ -1,0 +1,55 @@
+server:
+  port: 9020
+  servlet:
+    context-path: /workspace
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/workspace_db
+    username: ${DB_USERNAME:workspace_user}
+    password: ${DB_PASSWORD:${WORKSPACE_DB_PASSWORD}}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.trusted.packages: "com.aiproject.*"
+
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  access-key: ${MINIO_ROOT_USER}
+  secret-key: ${MINIO_ROOT_PASSWORD}
+  project-bucket: ${MINIO_PROJECT_BUCKET:projects}
+
+app:
+  preview:
+    namespace: ${PREVIEW_NAMESPACE:shipyard-previews}
+    domain: ${PREVIEW_DOMAIN:previews.localhost}
+    proxy-port: ${PROXY_PORT:80}
+---
+spring:
+  config:
+    activate:
+      on-profile: k8s
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:pgvector.shipyard-core.svc.cluster.local}:${DB_PORT:5432}/workspace_db
+  data:
+    redis:
+      host: ${REDIS_HOST:redis.shipyard-core.svc.cluster.local}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka.shipyard-core.svc.cluster.local:9092}
+
+minio:
+  url: ${MINIO_URL:http://minio.shipyard-core.svc.cluster.local:9000}
